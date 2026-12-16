@@ -1,0 +1,52 @@
+
+name: Build and Deploy UMKM Nexa PWA
+
+on:
+  push:
+    paths:
+      - 'UMKM_Nexa_PWA_Repository.zip'
+      - '.github/workflows/deploy-pwa.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract PWA package
+        run: |
+          mkdir -p public
+          unzip -o UMKM_Nexa_PWA_Repository.zip -d public
+          test -f public/index.html
+          test -f public/manifest.json
+          test -f public/service-worker.js
+          test -f public/icons/icon-192.png
+          test -f public/icons/icon-512.png
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+        
